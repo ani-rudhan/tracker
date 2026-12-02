@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milestone Task & Effort Tracker</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth grid row collapse & completion transition helper */
+    .task-row {
+      transition: background-color 0.16s ease, opacity 0.16s ease;
+    }
+    .milestone-row {
+      transition: background-color 0.18s ease;
+    }
+    /* Custom scrollbar for horizontal overflow on small screens */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean Print-Ready Spreadsheet Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-card {
+        border: 1px solid #94a3b8 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .table-scroll {
+        overflow: visible !important;
+      }
+      #spreadsheet-table {
+        min-width: 100% !important;
+        width: 100% !important;
+        font-size: 11px !important;
+      }
+      #spreadsheet-head {
+        position: static !important;
+        box-shadow: none !important;
+      }
+      tr {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Main Container -->
+  <div class="print-container w-full max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8 flex-1">
+
+    <!-- Top Toolbar -->
+    <header class="no-print flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 mb-5">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white shadow-xs">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Milestone Effort & Progress Grid</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Track effort blocks, check off tasks to strike through completed items, and log progress notes.</p>
+      </div>
+
+      <!-- Toolbar Action Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="undo-btn" type="button" disabled title="Undo last change (Ctrl/Cmd + Z)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 active:bg-slate-100 disabled:opacity-45 disabled:pointer-events-none transition">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+          </svg>
+          Undo
+        </button>
+
+        <button id="expand-all-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+          Expand All
+        </button>
+
+        <button id="collapse-all-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          Collapse All
+        </button>
+
+        <button id="add-column-btn" type="button" title="Insert a new tracking column right before the Task column" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg shadow-2xs hover:bg-indigo-100 hover:border-indigo-300 active:bg-indigo-200/70 transition">
+          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+          </svg>
+          + Add Column
+        </button>
+
+        <button id="add-milestone-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg shadow-2xs hover:bg-indigo-700 active:bg-indigo-800 transition">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Milestone
+        </button>
+
+        <!-- Export & Backup Dropdown Control -->
+        <div class="relative" id="export-menu-container">
+          <button id="export-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg shadow-2xs hover:bg-slate-50 active:bg-slate-100 transition">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export / Backup
+            <svg class="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Export Popover Menu -->
+          <div id="export-dropdown" class="hidden absolute right-0 mt-1.5 w-64 bg-white border border-slate-300 rounded-xl shadow-lg z-30 py-1.5 text-xs">
+            <div class="px-3 py-1.5 border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Human-Readable Export
+            </div>
+            <button id="copy-md-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <div>
+                <div class="font-medium">Copy Markdown Table</div>
+                <div class="text-[11px] text-slate-400">Formatted plain-text table</div>
+              </div>
+            </button>
+            <button id="download-md-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <div>
+                <div class="font-medium">Download Markdown (.md)</div>
+                <div class="text-[11px] text-slate-400">Aligned grid with [x] / [ ] marks</div>
+              </div>
+            </button>
+            <button id="download-csv-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <div>
+                <div class="font-medium">Download CSV (.csv)</div>
+                <div class="text-[11px] text-slate-400">Compatible with Excel & Sheets</div>
+              </div>
+            </button>
+
+            <div class="my-1 border-t border-slate-100"></div>
+            <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Backup & Print
+            </div>
+            <button id="download-json-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+              </svg>
+              <div>
+                <div class="font-medium">Download JSON Backup (.json)</div>
+                <div class="text-[11px] text-slate-400">Full portable snapshot</div>
+              </div>
+            </button>
+            <button id="import-json-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+              <div>
+                <div class="font-medium">Import JSON Backup (.json)</div>
+                <div class="text-[11px] text-slate-400">Restore from a saved file</div>
+              </div>
+            </button>
+            <button id="print-sheet-btn" type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <div>
+                <div class="font-medium">Print Spreadsheet</div>
+                <div class="text-[11px] text-slate-400">Clean print layout</div>
+              </div>
+            </button>
+          </div>
+          <input id="import-json-input" type="file" accept=".json,application/json" class="hidden">
+        </div>
+
+        <button id="reset-btn" type="button" title="Restore default spreadsheet layout" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg shadow-2xs hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50/50 transition">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Progress & Effort KPI Summary Strip + Search/Filter Controls -->
+    <section class="no-print bg-white border border-slate-300 rounded-xl shadow-2xs px-4 py-3 mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Left: Overall Progress & Dynamic Column Tallies -->
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div class="flex items-center gap-3 min-w-[210px]">
+          <div>
+            <div class="flex items-center justify-between gap-3 text-xs font-semibold text-slate-800 mb-1">
+              <span id="kpi-completion-text">0 / 0 completed</span>
+              <span id="kpi-completion-pct" class="text-indigo-600 font-bold">0%</span>
+            </div>
+            <div class="w-44 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="kpi-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+        <!-- Per-Column Effort Tallies -->
+        <div id="kpi-column-tallies" class="flex flex-wrap items-center gap-1.5 text-xs">
+          <!-- Column tally chips injected via JS -->
+        </div>
+      </div>
+
+      <!-- Right: Status Filter Pills & Instant Search -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="filter-pills" class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Filter tasks by status">
+          <button type="button" data-filter="all" class="filter-pill px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition">All</button>
+          <button type="button" data-filter="pending" class="filter-pill px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">Pending</button>
+          <button type="button" data-filter="completed" class="filter-pill px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition">Completed</button>
+        </div>
+
+        <div class="relative flex-1 sm:flex-initial min-w-[200px]">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Search tasks, milestones, notes..." aria-label="Search tasks, milestones, and notes" class="w-full pl-8 pr-7 py-1.5 text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition">
+          <button id="clear-search-btn" type="button" title="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Non-blocking Inline Reset Confirmation Banner -->
+    <div id="reset-confirm-bar" class="no-print hidden mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-rose-800">
+      <span>Restore default columns, milestones, and tasks? All current checkmarks and edits will be cleared.</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="cancel-reset-btn" type="button" class="px-2.5 py-1 font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button id="confirm-reset-btn" type="button" class="px-2.5 py-1 font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Spreadsheet Card Container -->
+    <div class="print-card bg-white border border-slate-300 rounded-xl shadow-xs overflow-hidden">
+      <div class="table-scroll overflow-x-auto">
+        <table id="spreadsheet-table" class="w-full border-collapse table-fixed min-w-[840px] text-sm">
+          <colgroup id="spreadsheet-colgroup">
+            <!-- Column widths injected dynamically via JavaScript -->
+          </colgroup>
+          <!-- Sticky Table Header -->
+          <thead id="spreadsheet-head" class="sticky top-0 z-20 bg-slate-100 text-slate-900 shadow-[0_1px_0_0_#cbd5e1]">
+            <!-- Header cells injected via JavaScript -->
+          </thead>
+
+          <!-- Dynamic Spreadsheet Body -->
+          <tbody id="spreadsheet-body" class="divide-y divide-slate-300">
+            <!-- Rows injected via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Subtle Footer Status -->
+    <footer class="no-print mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <span id="summary-stats">0/0 milestones complete · 0/0 tasks checked · 0 effort cells marked</span>
+      <span>Tip: Double-click titles to rename · Ctrl/Cmd+Z to undo · Auto-saved locally</span>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" role="status" aria-live="polite" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg border border-slate-700 transition-opacity duration-200">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">Saved</span>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'milestone_effort_spreadsheet_v2';
+      const LEGACY_STORAGE_KEY = 'milestone_effort_spreadsheet_v1';
+      const MAX_UNDO_HISTORY = 35;
+
+      // Cohesive professional color palette for dynamic tracking columns
+      const COLOR_PALETTE = [
+        { activeBg: 'bg-emerald-50/85', badgeBg: 'bg-emerald-600', dotBg: 'bg-emerald-500', chipBg: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+        { activeBg: 'bg-sky-50/85',     badgeBg: 'bg-sky-600',     dotBg: 'bg-sky-500',     chipBg: 'bg-sky-50 text-sky-800 border-sky-200' },
+        { activeBg: 'bg-amber-50/85',   badgeBg: 'bg-amber-600',   dotBg: 'bg-amber-500',   chipBg: 'bg-amber-50 text-amber-800 border-amber-200' },
+        { activeBg: 'bg-indigo-50/85',  badgeBg: 'bg-indigo-600',  dotBg: 'bg-indigo-500',  chipBg: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+        { activeBg: 'bg-violet-50/85',  badgeBg: 'bg-violet-600',  dotBg: 'bg-violet-500',  chipBg: 'bg-violet-50 text-violet-800 border-violet-200' },
+        { activeBg: 'bg-teal-50/85',    badgeBg: 'bg-teal-600',    dotBg: 'bg-teal-500',    chipBg: 'bg-teal-50 text-teal-800 border-teal-200' },
+        { activeBg: 'bg-rose-50/85',    badgeBg: 'bg-rose-600',    dotBg: 'bg-rose-500',    chipBg: 'bg-rose-50 text-rose-800 border-rose-200' }
+      ];
+
+      // Default dataset matching the spreadsheet structure + Task checkboxes + Notes column
+      const DEFAULT_DATA = {
+        trackingColumns: [
+          { id: 'col1', label: '30m x 2', colorIdx: 0 },
+          { id: 'col2', label: '60m x 2', colorIdx: 1 },
+          { id: 'col3', label: 'Low effort', colorIdx: 2 },
+          { id: 'col4', label: 'High effort', colorIdx: 3 }
+        ],
+        taskColLabel: 'Task',
+        notesColLabel: 'Progress Notes',
+        milestones: [
+          {
+            id: 'm-1',
+            title: 'Milestone-1',
+            collapsed: false,
+            tasks: [
+              { id: 't-101', name: 'Task 1', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } },
+              { id: 't-102', name: 'Task 2', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } },
+              { id: 't-103', name: 'Task 3', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } }
+            ]
+          },
+          {
+            id: 'm-2',
+            title: 'Milestone-2',
+            collapsed: false,
+            tasks: [
+              { id: 't-201', name: 'Task 1', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } },
+              { id: 't-202', name: 'Task 2', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } },
+              { id: 't-203', name: 'Task 3', completed: false, notes: '', checks: { col1: false, col2: false, col3: false, col4: false } }
+            ]
+          }
+        ]
+      };
+
+      // State
+      let state = loadState();
+      let undoStack = [];
+      let filterStatus = 'all'; // 'all' | 'pending' | 'completed'
+      let searchQuery = '';
+      // editingTarget: { type: 'trackingHeader' | 'taskHeader' | 'notesHeader' | 'milestone' | 'task' | 'note', colId?, milestoneId?, taskId? }
+      let editingTarget = null;
+      let toastTimer = null;
+
+      // DOM Elements (verified 1:1 against markup)
+      const tableEl = document.getElementById('spreadsheet-table');
+      const colgroupEl = document.getElementById('spreadsheet-colgroup');
+      const thead = document.getElementById('spreadsheet-head');
+      const tbody = document.getElementById('spreadsheet-body');
+      const undoBtn = document.getElementById('undo-btn');
+      const expandAllBtn = document.getElementById('expand-all-btn');
+      const collapseAllBtn = document.getElementById('collapse-all-btn');
+      const addColumnBtn = document.getElementById('add-column-btn');
+      const addMilestoneBtn = document.getElementById('add-milestone-btn');
+      const exportMenuContainer = document.getElementById('export-menu-container');
+      const exportMenuBtn = document.getElementById('export-menu-btn');
+      const exportDropdown = document.getElementById('export-dropdown');
+      const copyMdBtn = document.getElementById('copy-md-btn');
+      const downloadMdBtn = document.getElementById('download-md-btn');
+      const downloadCsvBtn = document.getElementById('download-csv-btn');
+      const downloadJsonBtn = document.getElementById('download-json-btn');
+      const importJsonBtn = document.getElementById('import-json-btn');
+      const importJsonInput = document.getElementById('import-json-input');
+      const printSheetBtn = document.getElementById('print-sheet-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const resetConfirmBar = document.getElementById('reset-confirm-bar');
+      const cancelResetBtn = document.getElementById('cancel-reset-btn');
+      const confirmResetBtn = document.getElementById('confirm-reset-btn');
+      const kpiCompletionText = document.getElementById('kpi-completion-text');
+      const kpiCompletionPct = document.getElementById('kpi-completion-pct');
+      const kpiProgressBar = document.getElementById('kpi-progress-bar');
+      const kpiColumnTallies = document.getElementById('kpi-column-tallies');
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const summaryStats = document.getElementById('summary-stats');
+      const toastBanner = document.getElementById('toast-banner');
+      const toastMessage = document.getElementById('toast-message');
+
+      // Show toast notification
+      function showToast(message) {
+        if (!toastBanner || !toastMessage) return;
+        toastMessage.textContent = message;
+        toastBanner.classList.remove('hidden');
+        toastBanner.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+          toastBanner.classList.remove('flex');
+        }, 2600);
+      }
+
+      // Normalize & sanitize state objects safely
+      function normalizeState(rawObj) {
+        if (!rawObj || !Array.isArray(rawObj.trackingColumns) || !Array.isArray(rawObj.milestones)) {
+          return null;
+        }
+        const trackingColumns = rawObj.trackingColumns
+          .filter(c => c && typeof c === 'object')
+          .map((c, idx) => ({
+            id: typeof c.id === 'string' && c.id ? c.id : `col-${idx + 1}`,
+            label: typeof c.label === 'string' && c.label.trim() ? c.label.trim() : `Column ${idx + 1}`,
+            colorIdx: typeof c.colorIdx === 'number' ? c.colorIdx : idx
+          }));
+
+        if (trackingColumns.length === 0) {
+          trackingColumns.push({ id: 'col1', label: '30m x 2', colorIdx: 0 });
+        }
+
+        const milestones = rawObj.milestones
+          .filter(m => m && typeof m === 'object')
+          .map((m, mIdx) => {
+            const tasks = Array.isArray(m.tasks)
+              ? m.tasks
+                  .filter(t => t && typeof t === 'object')
+                  .map((t, tIdx) => {
+                    const checks = {};
+                    trackingColumns.forEach(col => {
+                      checks[col.id] = Boolean(t.checks && t.checks[col.id]);
+                    });
+                    return {
+                      id: typeof t.id === 'string' && t.id ? t.id : `t-${mIdx}-${tIdx}`,
+                      name: typeof t.name === 'string' && t.name.trim() ? t.name.trim() : `Task ${tIdx + 1}`,
+                      completed: Boolean(t.completed),
+                      notes: typeof t.notes === 'string' ? t.notes : '',
+                      checks
+                    };
+                  })
+              : [];
+
+            return {
+              id: typeof m.id === 'string' && m.id ? m.id : `m-${mIdx + 1}`,
+              title: typeof m.title === 'string' && m.title.trim() ? m.title.trim() : `Milestone-${mIdx + 1}`,
+              collapsed: Boolean(m.collapsed),
+              tasks
+            };
+          });
+
+        return {
+          trackingColumns,
+          taskColLabel: typeof rawObj.taskColLabel === 'string' && rawObj.taskColLabel.trim() ? rawObj.taskColLabel.trim() : 'Task',
+          notesColLabel: typeof rawObj.notesColLabel === 'string' && rawObj.notesColLabel.trim() ? rawObj.notesColLabel.trim() : 'Progress Notes',
+          milestones
+        };
+      }
+
+      // Load from localStorage safely
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = normalizeState(JSON.parse(raw));
+            if (parsed) return parsed;
+          }
+
+          // Migrate legacy v1 data if available
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (legacy && Array.isArray(legacy.milestones)) {
+              const cols = legacy.columns || {};
+              return normalizeState({
+                trackingColumns: [
+                  { id: 'col1', label: cols.col1 || '30m x 2', colorIdx: 0 },
+                  { id: 'col2', label: cols.col2 || '60m x 2', colorIdx: 1 },
+                  { id: 'col3', label: cols.col3 || 'Low effort', colorIdx: 2 },
+                  { id: 'col4', label: cols.col4 || 'High effort', colorIdx: 3 }
+                ],
+                taskColLabel: cols.task || 'Task',
+                notesColLabel: 'Progress Notes',
+                milestones: legacy.milestones
+              }) || structuredClone(DEFAULT_DATA);
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load saved state, using defaults.', err);
+        }
+        return structuredClone(DEFAULT_DATA);
+      }
+
+      // Push snapshot onto Undo stack before mutating state
+      function pushUndoSnapshot() {
+        undoStack.push(structuredClone(state));
+        if (undoStack.length > MAX_UNDO_HISTORY) {
+          undoStack.shift();
+        }
+        updateUndoButton();
+      }
+
+      function updateUndoButton() {
+        if (!undoBtn) return;
+        undoBtn.disabled = undoStack.length === 0;
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        state = undoStack.pop();
+        editingTarget = null;
+        updateUndoButton();
+        saveState();
+        render();
+        showToast('Reverted last change');
+      }
+
+      // Persist to localStorage
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state to localStorage.', err);
+        }
+        updateSummaryStats();
+      }
+
+      // Generate unique IDs
+      function generateId(prefix) {
+        return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      }
+
+      // Determine whether every task under a milestone is completed
+      function isMilestoneCompleted(milestone) {
+        return milestone.tasks.length > 0 && milestone.tasks.every(t => Boolean(t.completed));
+      }
+
+      // Total column count: N tracking columns + Task + Progress Notes
+      function getTotalColumnCount() {
+        return state.trackingColumns.length + 2;
+      }
+
+      // Update Live KPI Bar & Footer Summary Stats
+      function updateSummaryStats() {
+        let totalChecks = 0;
+        let totalTasks = 0;
+        let completedTasks = 0;
+        let completedMilestones = 0;
+        const perColCounts = {};
+        state.trackingColumns.forEach(c => { perColCounts[c.id] = 0; });
+
+        state.milestones.forEach(m => {
+          if (isMilestoneCompleted(m)) completedMilestones++;
+          totalTasks += m.tasks.length;
+          m.tasks.forEach(t => {
+            if (t.completed) completedTasks++;
+            state.trackingColumns.forEach(col => {
+              if (t.checks && t.checks[col.id]) {
+                totalChecks++;
+                perColCounts[col.id]++;
+              }
+            });
+          });
+        });
+
+        const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+        kpiCompletionText.textContent = `${completedTasks} / ${totalTasks} completed`;
+        kpiCompletionPct.textContent = `${pct}%`;
+        kpiProgressBar.style.width = `${pct}%`;
+
+        // Render per-column tally chips
+        kpiColumnTallies.innerHTML = '';
+        state.trackingColumns.forEach((col) => {
+          const palette = COLOR_PALETTE[(col.colorIdx || 0) % COLOR_PALETTE.length];
+          const chip = document.createElement('span');
+          chip.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border font-medium ${palette.chipBg}`;
+
+          const dot = document.createElement('span');
+          dot.className = `w-1.5 h-1.5 rounded-full ${palette.dotBg}`;
+
+          const text = document.createElement('span');
+          text.textContent = `${col.label}: ${perColCounts[col.id] || 0}`;
+
+          chip.appendChild(dot);
+          chip.appendChild(text);
+          kpiColumnTallies.appendChild(chip);
+        });
+
+        summaryStats.textContent = `${completedMilestones}/${state.milestones.length} milestones complete · ${completedTasks}/${totalTasks} tasks checked · ${totalChecks} effort cell${totalChecks === 1 ? '' : 's'} marked`;
+      }
+
+      // Add a new tracking column immediately before the Task column
+      function addColumnBeforeTask() {
+        pushUndoSnapshot();
+        const nextIndex = state.trackingColumns.length + 1;
+        const newCol = {
+          id: generateId('col'),
+          label: `Column ${nextIndex}`,
+          colorIdx: state.trackingColumns.length % COLOR_PALETTE.length
+        };
+        state.trackingColumns.push(newCol);
+        state.milestones.forEach(m => {
+          m.tasks.forEach(t => {
+            if (!t.checks) t.checks = {};
+            t.checks[newCol.id] = false;
+          });
+        });
+        editingTarget = { type: 'trackingHeader', colId: newCol.id };
+        saveState();
+        render();
+        showToast('Added column before Task — type a title and press Enter');
+      }
+
+      // Render dynamic <colgroup> widths so Task and Progress Notes always stay legible
+      function renderColgroup() {
+        colgroupEl.innerHTML = '';
+        const trackingCount = state.trackingColumns.length;
+        const taskPct = 26;
+        const notesPct = 24;
+        const trackingPct = trackingCount > 0 ? (50 / trackingCount) : 0;
+
+        const computedMinWidth = Math.max(840, trackingCount * 125 + 460);
+        tableEl.style.minWidth = `${computedMinWidth}px`;
+
+        state.trackingColumns.forEach(() => {
+          const col = document.createElement('col');
+          col.style.width = `${trackingPct.toFixed(2)}%`;
+          colgroupEl.appendChild(col);
+        });
+
+        const taskCol = document.createElement('col');
+        taskCol.style.width = `${taskPct}%`;
+        colgroupEl.appendChild(taskCol);
+
+        const notesCol = document.createElement('col');
+        notesCol.style.width = `${notesPct}%`;
+        colgroupEl.appendChild(notesCol);
+      }
+
+      // Render Editable Sticky Column Headers
+      function renderHeader() {
+        renderColgroup();
+        thead.innerHTML = '';
+        const tr = document.createElement('tr');
+
+        // 1. Dynamic Tracking Columns (positioned before Task)
+        state.trackingColumns.forEach((col) => {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.className = 'group border-r border-b border-slate-300 px-2.5 py-2.5 text-left font-semibold text-slate-800 tracking-tight select-none align-middle bg-slate-100/95';
+
+          const palette = COLOR_PALETTE[(col.colorIdx || 0) % COLOR_PALETTE.length];
+          const isEditingThis =
+            editingTarget &&
+            editingTarget.type === 'trackingHeader' &&
+            editingTarget.colId === col.id;
+
+          if (isEditingThis) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = col.label;
+            input.ariaLabel = `Edit ${col.label} column title`;
+            input.className = 'w-full px-2 py-0.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+            const commitEdit = () => {
+              const trimmed = input.value.trim();
+              if (trimmed && trimmed !== col.label) {
+                pushUndoSnapshot();
+                col.label = trimmed;
+              }
+              editingTarget = null;
+              saveState();
+              render();
+            };
+
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === 'Escape') {
+                editingTarget = null;
+                render();
+              }
+            });
+            input.addEventListener('blur', commitEdit);
+
+            th.appendChild(input);
+            setTimeout(() => {
+              input.focus();
+              input.select();
+            }, 0);
+          } else {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-center justify-between gap-1 min-h-[24px]';
+
+            const leftTitle = document.createElement('div');
+            leftTitle.className = 'flex items-center gap-1.5 min-w-0';
+
+            const colorDot = document.createElement('span');
+            colorDot.className = `w-2 h-2 rounded-full shrink-0 ${palette.dotBg}`;
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'truncate cursor-text hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-4';
+            labelSpan.textContent = col.label;
+            labelSpan.title = 'Click to rename column';
+
+            const startEdit = (e) => {
+              e.stopPropagation();
+              editingTarget = { type: 'trackingHeader', colId: col.id };
+              render();
+            };
+
+            labelSpan.addEventListener('click', startEdit);
+            leftTitle.appendChild(colorDot);
+            leftTitle.appendChild(labelSpan);
+
+            const actions = document.createElement('div');
+            actions.className = 'no-print flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.title = `Rename "${col.label}"`;
+            editBtn.className = 'p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/80 transition';
+            editBtn.innerHTML = `
+              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            `;
+            editBtn.addEventListener('click', startEdit);
+            actions.appendChild(editBtn);
+
+            if (state.trackingColumns.length > 1) {
+              const delColBtn = document.createElement('button');
+              delColBtn.type = 'button';
+              delColBtn.title = `Remove "${col.label}" column`;
+              delColBtn.className = 'p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-100/80 transition';
+              delColBtn.innerHTML = `
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              `;
+              delColBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pushUndoSnapshot();
+                state.trackingColumns = state.trackingColumns.filter(c => c.id !== col.id);
+                state.milestones.forEach(m => {
+                  m.tasks.forEach(t => {
+                    if (t.checks) delete t.checks[col.id];
+                  });
+                });
+                saveState();
+                render();
+                showToast(`Removed "${col.label}" column`);
+              });
+              actions.appendChild(delColBtn);
+            }
+
+            wrapper.appendChild(leftTitle);
+            wrapper.appendChild(actions);
+            th.appendChild(wrapper);
+          }
+
+          tr.appendChild(th);
+        });
+
+        // 2. "Task" Column Header (with inline edit + quick "+ Col" before-Task button)
+        const taskTh = document.createElement('th');
+        taskTh.scope = 'col';
+        taskTh.className = 'group border-r border-b border-slate-300 px-3 py-2.5 text-left font-semibold text-slate-900 tracking-tight select-none align-middle bg-slate-100';
+
+        const isEditingTaskHeader = editingTarget && editingTarget.type === 'taskHeader';
+        if (isEditingTaskHeader) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = state.taskColLabel;
+          input.ariaLabel = 'Edit Task column title';
+          input.className = 'w-full px-2 py-0.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+          const commitEdit = () => {
+            const trimmed = input.value.trim();
+            if (trimmed && trimmed !== state.taskColLabel) {
+              pushUndoSnapshot();
+              state.taskColLabel = trimmed;
+            }
+            editingTarget = null;
+            saveState();
+            render();
+          };
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitEdit();
+            } else if (e.key === 'Escape') {
+              editingTarget = null;
+              render();
+            }
+          });
+          input.addEventListener('blur', commitEdit);
+
+          taskTh.appendChild(input);
+          setTimeout(() => {
+            input.focus();
+            input.select();
+          }, 0);
+        } else {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'flex items-center justify-between gap-1.5 min-h-[24px]';
+
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'truncate cursor-text hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-4';
+          labelSpan.textContent = state.taskColLabel;
+          labelSpan.title = 'Click to rename Task column';
+
+          const startEdit = (e) => {
+            e.stopPropagation();
+            editingTarget = { type: 'taskHeader' };
+            render();
+          };
+          labelSpan.addEventListener('click', startEdit);
+
+          const actions = document.createElement('div');
+          actions.className = 'no-print flex items-center gap-1 shrink-0';
+
+          const quickAddColBtn = document.createElement('button');
+          quickAddColBtn.type = 'button';
+          quickAddColBtn.title = 'Insert column before Task';
+          quickAddColBtn.className = 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition';
+          quickAddColBtn.innerHTML = `<span>+ Col</span>`;
+          quickAddColBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addColumnBeforeTask();
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = `Rename "${state.taskColLabel}" column`;
+          editBtn.className = 'p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/80 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity';
+          editBtn.innerHTML = `
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          `;
+          editBtn.addEventListener('click', startEdit);
+
+          actions.appendChild(quickAddColBtn);
+          actions.appendChild(editBtn);
+
+          wrapper.appendChild(labelSpan);
+          wrapper.appendChild(actions);
+          taskTh.appendChild(wrapper);
+        }
+        tr.appendChild(taskTh);
+
+        // 3. "Progress Notes" Column Header (positioned after Task)
+        const notesTh = document.createElement('th');
+        notesTh.scope = 'col';
+        notesTh.className = 'group border-b border-slate-300 px-3 py-2.5 text-left font-semibold text-slate-900 tracking-tight select-none align-middle bg-slate-100';
+
+        const isEditingNotesHeader = editingTarget && editingTarget.type === 'notesHeader';
+        if (isEditingNotesHeader) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = state.notesColLabel;
+          input.ariaLabel = 'Edit Notes column title';
+          input.className = 'w-full px-2 py-0.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+          const commitEdit = () => {
+            const trimmed = input.value.trim();
+            if (trimmed && trimmed !== state.notesColLabel) {
+              pushUndoSnapshot();
+              state.notesColLabel = trimmed;
+            }
+            editingTarget = null;
+            saveState();
+            render();
+          };
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitEdit();
+            } else if (e.key === 'Escape') {
+              editingTarget = null;
+              render();
+            }
+          });
+          input.addEventListener('blur', commitEdit);
+
+          notesTh.appendChild(input);
+          setTimeout(() => {
+            input.focus();
+            input.select();
+          }, 0);
+        } else {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'flex items-center justify-between gap-1.5 min-h-[24px]';
+
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'truncate cursor-text hover:text-indigo-700 hover:underline decoration-indigo-300 underline-offset-4';
+          labelSpan.textContent = state.notesColLabel;
+          labelSpan.title = 'Click to rename Notes column';
+
+          const startEdit = (e) => {
+            e.stopPropagation();
+            editingTarget = { type: 'notesHeader' };
+            render();
+          };
+          labelSpan.addEventListener('click', startEdit);
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = `Rename "${state.notesColLabel}" column`;
+          editBtn.className = 'no-print p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/80 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0';
+          editBtn.innerHTML = `
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          `;
+          editBtn.addEventListener('click', startEdit);
+
+          wrapper.appendChild(labelSpan);
+          wrapper.appendChild(editBtn);
+          notesTh.appendChild(wrapper);
+        }
+        tr.appendChild(notesTh);
+
+        thead.appendChild(tr);
+      }
+
+      // Check if a task matches the current filter & search criteria
+      function taskMatchesFilter(task, milestoneTitleMatches) {
+        if (filterStatus === 'pending' && task.completed) return false;
+        if (filterStatus === 'completed' && !task.completed) return false;
+
+        if (!searchQuery) return true;
+        if (milestoneTitleMatches) return true;
+
+        const q = searchQuery.toLowerCase();
+        const nameMatch = (task.name || '').toLowerCase().includes(q);
+        const noteMatch = (task.notes || '').toLowerCase().includes(q);
+        return nameMatch || noteMatch;
+      }
+
+      // Render entire spreadsheet
+      function render() {
+        renderHeader();
+        tbody.innerHTML = '';
+        const totalCols = getTotalColumnCount();
+        const isFiltering = filterStatus !== 'all' || Boolean(searchQuery);
+
+        if (state.milestones.length === 0) {
+          const emptyRow = document.createElement('tr');
+          emptyRow.innerHTML = `
+            <td colspan="${totalCols}" class="py-12 px-4 text-center text-slate-500">
+              <p class="text-sm font-medium text-slate-700">No milestones yet.</p>
+              <p class="text-xs mt-1">Click "+ Add Milestone" above to create your first milestone section.</p>
+            </td>
+          `;
+          tbody.appendChild(emptyRow);
+          updateSummaryStats();
+          return;
+        }
+
+        let renderedMilestoneCount = 0;
+
+        state.milestones.forEach((milestone, mIndex) => {
+          const milestoneDone = isMilestoneCompleted(milestone);
+          const totalMilestoneTasks = milestone.tasks.length;
+          const completedCount = milestone.tasks.filter(t => t.completed).length;
+          const milestonePct = totalMilestoneTasks > 0 ? Math.round((completedCount / totalMilestoneTasks) * 100) : 0;
+
+          const q = searchQuery.toLowerCase();
+          const milestoneTitleMatches = Boolean(q && milestone.title.toLowerCase().includes(q));
+          const visibleTasks = milestone.tasks.filter(t => taskMatchesFilter(t, milestoneTitleMatches));
+
+          // When filtering/searching, hide milestones that have 0 matching tasks (unless milestone title itself matched under 'all')
+          if (isFiltering && visibleTasks.length === 0 && !(milestoneTitleMatches && filterStatus === 'all')) {
+            return;
+          }
+
+          renderedMilestoneCount++;
+          const effectiveCollapsed = isFiltering ? false : milestone.collapsed;
+
+          // 1. Full-width Milestone Header Row spanning all columns
+          const mRow = document.createElement('tr');
+          mRow.className = `milestone-row group cursor-pointer select-none ${
+            milestoneDone
+              ? 'bg-emerald-50/80 hover:bg-emerald-100/70'
+              : 'bg-[#eef2ff]/70 hover:bg-indigo-100/60'
+          }`;
+
+          const mCell = document.createElement('td');
+          mCell.colSpan = totalCols;
+          mCell.className = 'border-b border-slate-300 px-3 py-2.5 relative';
+
+          const isEditingMilestone =
+            editingTarget &&
+            editingTarget.type === 'milestone' &&
+            editingTarget.milestoneId === milestone.id;
+
+          if (isEditingMilestone) {
+            const editWrapper = document.createElement('div');
+            editWrapper.className = 'flex items-center justify-center gap-2 max-w-md mx-auto';
+            editWrapper.addEventListener('click', (e) => e.stopPropagation());
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = milestone.title;
+            input.className = 'w-full px-2.5 py-1 text-center font-semibold text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+            const commitMilestoneEdit = () => {
+              const trimmed = input.value.trim();
+              if (trimmed && trimmed !== milestone.title) {
+                pushUndoSnapshot();
+                milestone.title = trimmed;
+              }
+              editingTarget = null;
+              saveState();
+              render();
+            };
+
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitMilestoneEdit();
+              } else if (e.key === 'Escape') {
+                editingTarget = null;
+                render();
+              }
+            });
+            input.addEventListener('blur', commitMilestoneEdit);
+
+            editWrapper.appendChild(input);
+            mCell.appendChild(editWrapper);
+
+            setTimeout(() => {
+              input.focus();
+              input.select();
+            }, 0);
+          } else {
+            const headerFlex = document.createElement('div');
+            headerFlex.className = 'flex items-center justify-between gap-2 min-h-[26px]';
+
+            // Left chevron + compact per-milestone progress indicator
+            const leftCluster = document.createElement('div');
+            leftCluster.className = 'flex items-center gap-2 text-slate-600 shrink-0';
+
+            const chevronWrap = document.createElement('span');
+            chevronWrap.innerHTML = `
+              <svg class="w-4 h-4 transition-transform duration-200 ${effectiveCollapsed ? '-rotate-90' : 'rotate-0'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            `;
+            leftCluster.appendChild(chevronWrap);
+
+            // Per-Milestone Mini Progress Badge & Bar
+            const progressPill = document.createElement('div');
+            progressPill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/90 border border-slate-200/90 text-[11px] font-medium text-slate-600';
+            progressPill.title = `${completedCount} of ${totalMilestoneTasks} tasks completed (${milestonePct}%)`;
+            progressPill.innerHTML = `
+              <span>${completedCount}/${totalMilestoneTasks}</span>
+              <span class="w-10 h-1.5 bg-slate-200 rounded-full overflow-hidden inline-block">
+                <span class="block h-full ${milestoneDone ? 'bg-emerald-500' : 'bg-indigo-500'} rounded-full" style="width: ${milestonePct}%"></span>
+              </span>
+              <span class="text-[10px] text-slate-500">${milestonePct}%</span>
+            `;
+            leftCluster.appendChild(progressPill);
+
+            // Center title + completion badge
+            const centerContent = document.createElement('div');
+            centerContent.className = 'flex items-center justify-center gap-2 min-w-0 flex-1 text-center';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = milestoneDone
+              ? 'font-semibold text-sm sm:text-base tracking-tight line-through text-slate-500 decoration-slate-500 decoration-2 truncate'
+              : 'font-semibold text-slate-900 text-sm sm:text-base tracking-tight truncate';
+            titleSpan.textContent = milestone.title;
+            titleSpan.title = milestoneDone
+              ? 'All tasks completed! Double-click to rename milestone'
+              : 'Double-click to rename milestone';
+            titleSpan.addEventListener('dblclick', (e) => {
+              e.stopPropagation();
+              editingTarget = { type: 'milestone', milestoneId: milestone.id };
+              render();
+            });
+            centerContent.appendChild(titleSpan);
+
+            if (milestoneDone) {
+              const doneBadge = document.createElement('span');
+              doneBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0';
+              doneBadge.innerHTML = `
+                <svg class="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                Completed
+              `;
+              centerContent.appendChild(doneBadge);
+            }
+
+            // Right hover action buttons (+ Task, Reorder Up/Down, Edit & Delete Milestone)
+            const rightActions = document.createElement('div');
+            rightActions.className = 'no-print flex items-center gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity';
+
+            const quickAddTaskBtn = document.createElement('button');
+            quickAddTaskBtn.type = 'button';
+            quickAddTaskBtn.title = `Add task to ${milestone.title}`;
+            quickAddTaskBtn.className = 'inline-flex items-center gap-0.5 px-2 py-1 rounded text-[11px] font-semibold text-indigo-700 bg-white/90 hover:bg-indigo-50 border border-indigo-200/80 transition';
+            quickAddTaskBtn.innerHTML = `<span>+ Task</span>`;
+            quickAddTaskBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              pushUndoSnapshot();
+              milestone.collapsed = false;
+              const nextNum = milestone.tasks.length + 1;
+              const emptyChecks = {};
+              state.trackingColumns.forEach(c => { emptyChecks[c.id] = false; });
+              const newTask = {
+                id: generateId('t'),
+                name: `Task ${nextNum}`,
+                completed: false,
+                notes: '',
+                checks: emptyChecks
+              };
+              milestone.tasks.push(newTask);
+              editingTarget = { type: 'task', milestoneId: milestone.id, taskId: newTask.id };
+              saveState();
+              render();
+            });
+            rightActions.appendChild(quickAddTaskBtn);
+
+            if (mIndex > 0) {
+              const moveUpMBtn = document.createElement('button');
+              moveUpMBtn.type = 'button';
+              moveUpMBtn.title = 'Move milestone up';
+              moveUpMBtn.className = 'p-1.5 rounded text-slate-500 hover:text-indigo-700 hover:bg-white/80 transition';
+              moveUpMBtn.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                </svg>
+              `;
+              moveUpMBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pushUndoSnapshot();
+                const temp = state.milestones[mIndex - 1];
+                state.milestones[mIndex - 1] = state.milestones[mIndex];
+                state.milestones[mIndex] = temp;
+                saveState();
+                render();
+              });
+              rightActions.appendChild(moveUpMBtn);
+            }
+
+            if (mIndex < state.milestones.length - 1) {
+              const moveDownMBtn = document.createElement('button');
+              moveDownMBtn.type = 'button';
+              moveDownMBtn.title = 'Move milestone down';
+              moveDownMBtn.className = 'p-1.5 rounded text-slate-500 hover:text-indigo-700 hover:bg-white/80 transition';
+              moveDownMBtn.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              `;
+              moveDownMBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pushUndoSnapshot();
+                const temp = state.milestones[mIndex + 1];
+                state.milestones[mIndex + 1] = state.milestones[mIndex];
+                state.milestones[mIndex] = temp;
+                saveState();
+                render();
+              });
+              rightActions.appendChild(moveDownMBtn);
+            }
+
+            const editMButton = document.createElement('button');
+            editMButton.type = 'button';
+            editMButton.title = 'Rename milestone';
+            editMButton.className = 'p-1.5 rounded text-slate-500 hover:text-indigo-700 hover:bg-white/80 transition';
+            editMButton.innerHTML = `
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            `;
+            editMButton.addEventListener('click', (e) => {
+              e.stopPropagation();
+              editingTarget = { type: 'milestone', milestoneId: milestone.id };
+              render();
+            });
+
+            const deleteMButton = document.createElement('button');
+            deleteMButton.type = 'button';
+            deleteMButton.title = 'Delete milestone';
+            deleteMButton.className = 'p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-100/80 transition';
+            deleteMButton.innerHTML = `
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            `;
+            deleteMButton.addEventListener('click', (e) => {
+              e.stopPropagation();
+              pushUndoSnapshot();
+              state.milestones = state.milestones.filter(m => m.id !== milestone.id);
+              saveState();
+              render();
+              showToast(`Deleted "${milestone.title}"`);
+            });
+
+            rightActions.appendChild(editMButton);
+            rightActions.appendChild(deleteMButton);
+
+            headerFlex.appendChild(leftCluster);
+            headerFlex.appendChild(centerContent);
+            headerFlex.appendChild(rightActions);
+            mCell.appendChild(headerFlex);
+          }
+
+          // Toggle collapse/expand on milestone header click
+          mRow.addEventListener('click', () => {
+            if (editingTarget) return;
+            milestone.collapsed = !milestone.collapsed;
+            saveState();
+            render();
+          });
+
+          mRow.appendChild(mCell);
+          tbody.appendChild(mRow);
+
+          // 2. Render Task Rows & "+ Add Task" Row if Milestone is Expanded
+          if (!effectiveCollapsed) {
+            visibleTasks.forEach((task) => {
+              const actualTaskIndex = milestone.tasks.findIndex(t => t.id === task.id);
+              const isTaskCompleted = Boolean(task.completed);
+              const tRow = document.createElement('tr');
+              tRow.className = `task-row group ${
+                isTaskCompleted
+                  ? 'bg-slate-50/95 text-slate-400'
+                  : 'bg-white hover:bg-slate-50/80'
+              }`;
+
+              // Part A: Dynamic Tracking Columns (before Task)
+              state.trackingColumns.forEach((col) => {
+                const td = document.createElement('td');
+                const isChecked = Boolean(task.checks && task.checks[col.id]);
+                const palette = COLOR_PALETTE[(col.colorIdx || 0) % COLOR_PALETTE.length];
+
+                td.className = `border-r border-b border-slate-300 p-0 text-center cursor-pointer select-none transition-colors ${
+                  isChecked ? palette.activeBg : 'hover:bg-slate-100/70'
+                } ${isTaskCompleted ? 'opacity-65' : ''}`;
+                td.title = `Click to toggle ${col.label} for ${task.name}`;
+                td.setAttribute('role', 'checkbox');
+                td.setAttribute('aria-checked', String(isChecked));
+                td.tabIndex = 0;
+
+                const cellInner = document.createElement('div');
+                cellInner.className = 'h-11 w-full flex items-center justify-center relative';
+
+                if (isChecked) {
+                  cellInner.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-md ${palette.badgeBg} text-white shadow-2xs transition-transform scale-100">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </span>
+                  `;
+                } else {
+                  cellInner.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded border border-transparent group-hover:border-slate-300 text-transparent transition-colors"></span>
+                  `;
+                }
+
+                // Subtle strikethrough bar across tracking cell when task is completed
+                if (isTaskCompleted) {
+                  const strikeBar = document.createElement('span');
+                  strikeBar.className = 'pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] bg-slate-400/60';
+                  cellInner.appendChild(strikeBar);
+                }
+
+                const toggleCell = () => {
+                  pushUndoSnapshot();
+                  if (!task.checks) task.checks = {};
+                  task.checks[col.id] = !task.checks[col.id];
+                  saveState();
+                  render();
+                };
+
+                td.addEventListener('click', toggleCell);
+                td.addEventListener('keydown', (e) => {
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    toggleCell();
+                  }
+                });
+
+                td.appendChild(cellInner);
+                tRow.appendChild(td);
+              });
+
+              // Part B: "Task" Column (with completion checkbox + inline editable task name + reorder/delete)
+              const taskTd = document.createElement('td');
+              taskTd.className = 'border-r border-b border-slate-300 px-3 py-2 text-left align-middle';
+
+              const isEditingTask =
+                editingTarget &&
+                editingTarget.type === 'task' &&
+                editingTarget.milestoneId === milestone.id &&
+                editingTarget.taskId === task.id;
+
+              if (isEditingTask) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = task.name;
+                input.className = 'w-full px-2 py-1 text-sm text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+                const commitTaskEdit = () => {
+                  const trimmed = input.value.trim();
+                  if (trimmed && trimmed !== task.name) {
+                    pushUndoSnapshot();
+                    task.name = trimmed;
+                  }
+                  editingTarget = null;
+                  saveState();
+                  render();
+                };
+
+                input.addEventListener('keydown', (e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitTaskEdit();
+                  } else if (e.key === 'Escape') {
+                    editingTarget = null;
+                    render();
+                  }
+                });
+                input.addEventListener('blur', commitTaskEdit);
+
+                taskTd.appendChild(input);
+                setTimeout(() => {
+                  input.focus();
+                  input.select();
+                }, 0);
+              } else {
+                const taskContent = document.createElement('div');
+                taskContent.className = 'flex items-center justify-between gap-2';
+
+                const leftTaskCluster = document.createElement('div');
+                leftTaskCluster.className = 'flex items-center gap-2.5 min-w-0 flex-1';
+
+                // Task Completion Checkbox
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = isTaskCompleted;
+                checkbox.ariaLabel = `Mark "${task.name}" as completed`;
+                checkbox.title = isTaskCompleted ? 'Uncheck to reopen task' : 'Check to mark task complete';
+                checkbox.className = 'w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/40 cursor-pointer shrink-0 accent-indigo-600';
+
+                checkbox.addEventListener('change', () => {
+                  pushUndoSnapshot();
+                  const wasMilestoneDone = isMilestoneCompleted(milestone);
+                  task.completed = checkbox.checked;
+                  const nowMilestoneDone = isMilestoneCompleted(milestone);
+                  saveState();
+                  render();
+                  if (!wasMilestoneDone && nowMilestoneDone) {
+                    showToast(`All tasks done — "${milestone.title}" completed!`);
+                  }
+                });
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = isTaskCompleted
+                  ? 'truncate cursor-text line-through text-slate-400 decoration-slate-400/90'
+                  : 'text-slate-900 font-medium truncate cursor-text';
+                nameSpan.textContent = task.name;
+                nameSpan.title = 'Double-click to rename task';
+                nameSpan.addEventListener('dblclick', () => {
+                  editingTarget = { type: 'task', milestoneId: milestone.id, taskId: task.id };
+                  render();
+                });
+
+                leftTaskCluster.appendChild(checkbox);
+                leftTaskCluster.appendChild(nameSpan);
+
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'no-print flex items-center gap-0.5 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity';
+
+                if (!isFiltering && actualTaskIndex > 0) {
+                  const moveUpTaskBtn = document.createElement('button');
+                  moveUpTaskBtn.type = 'button';
+                  moveUpTaskBtn.title = 'Move task up';
+                  moveUpTaskBtn.className = 'p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/70 transition';
+                  moveUpTaskBtn.innerHTML = `
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                    </svg>
+                  `;
+                  moveUpTaskBtn.addEventListener('click', () => {
+                    pushUndoSnapshot();
+                    const temp = milestone.tasks[actualTaskIndex - 1];
+                    milestone.tasks[actualTaskIndex - 1] = milestone.tasks[actualTaskIndex];
+                    milestone.tasks[actualTaskIndex] = temp;
+                    saveState();
+                    render();
+                  });
+                  actionsDiv.appendChild(moveUpTaskBtn);
+                }
+
+                if (!isFiltering && actualTaskIndex < milestone.tasks.length - 1) {
+                  const moveDownTaskBtn = document.createElement('button');
+                  moveDownTaskBtn.type = 'button';
+                  moveDownTaskBtn.title = 'Move task down';
+                  moveDownTaskBtn.className = 'p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/70 transition';
+                  moveDownTaskBtn.innerHTML = `
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  `;
+                  moveDownTaskBtn.addEventListener('click', () => {
+                    pushUndoSnapshot();
+                    const temp = milestone.tasks[actualTaskIndex + 1];
+                    milestone.tasks[actualTaskIndex + 1] = milestone.tasks[actualTaskIndex];
+                    milestone.tasks[actualTaskIndex] = temp;
+                    saveState();
+                    render();
+                  });
+                  actionsDiv.appendChild(moveDownTaskBtn);
+                }
+
+                const editTaskBtn = document.createElement('button');
+                editTaskBtn.type = 'button';
+                editTaskBtn.title = 'Rename task';
+                editTaskBtn.className = 'p-1 rounded text-slate-400 hover:text-indigo-700 hover:bg-slate-200/70 transition';
+                editTaskBtn.innerHTML = `
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                `;
+                editTaskBtn.addEventListener('click', () => {
+                  editingTarget = { type: 'task', milestoneId: milestone.id, taskId: task.id };
+                  render();
+                });
+
+                const deleteTaskBtn = document.createElement('button');
+                deleteTaskBtn.type = 'button';
+                deleteTaskBtn.title = 'Delete task';
+                deleteTaskBtn.className = 'p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition';
+                deleteTaskBtn.innerHTML = `
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                `;
+                deleteTaskBtn.addEventListener('click', () => {
+                  pushUndoSnapshot();
+                  milestone.tasks = milestone.tasks.filter(t => t.id !== task.id);
+                  saveState();
+                  render();
+                });
+
+                actionsDiv.appendChild(editTaskBtn);
+                actionsDiv.appendChild(deleteTaskBtn);
+
+                taskContent.appendChild(leftTaskCluster);
+                taskContent.appendChild(actionsDiv);
+                taskTd.appendChild(taskContent);
+              }
+
+              tRow.appendChild(taskTd);
+
+              // Part C: "Progress Notes" Column (after Task)
+              const notesTd = document.createElement('td');
+              notesTd.className = 'border-b border-slate-300 px-3 py-2 text-left align-middle cursor-text hover:bg-indigo-50/30 transition-colors';
+
+              const isEditingNote =
+                editingTarget &&
+                editingTarget.type === 'note' &&
+                editingTarget.milestoneId === milestone.id &&
+                editingTarget.taskId === task.id;
+
+              if (isEditingNote) {
+                const noteInput = document.createElement('input');
+                noteInput.type = 'text';
+                noteInput.value = task.notes || '';
+                noteInput.placeholder = 'Log progress done on this task...';
+                noteInput.className = 'w-full px-2 py-1 text-xs sm:text-sm text-slate-900 bg-white border border-indigo-500 rounded shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30';
+
+                const commitNoteEdit = () => {
+                  const nextNote = noteInput.value.trim();
+                  if (nextNote !== (task.notes || '')) {
+                    pushUndoSnapshot();
+                    task.notes = nextNote;
+                  }
+                  editingTarget = null;
+                  saveState();
+                  render();
+                };
+
+                noteInput.addEventListener('keydown', (e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitNoteEdit();
+                  } else if (e.key === 'Escape') {
+                    editingTarget = null;
+                    render();
+                  }
+                });
+                noteInput.addEventListener('blur', commitNoteEdit);
+
+                notesTd.appendChild(noteInput);
+                setTimeout(() => {
+                  noteInput.focus();
+                  noteInput.select();
+                }, 0);
+              } else {
+                const noteWrapper = document.createElement('div');
+                noteWrapper.className = 'flex items-center justify-between gap-2 min-h-[24px]';
+
+                const noteText = document.createElement('span');
+                if (task.notes) {
+                  noteText.textContent = task.notes;
+                  noteText.className = isTaskCompleted
+                    ? 'text-xs sm:text-sm line-through text-slate-400 decoration-slate-400/80 break-words'
+                    : 'text-xs sm:text-sm text-slate-600 break-words';
+                } else {
+                  noteText.textContent = 'Add progress note...';
+                  noteText.className = isTaskCompleted
+                    ? 'text-xs italic text-slate-300 line-through'
+                    : 'text-xs italic text-slate-400 opacity-75 group-hover:opacity-100';
+                }
+
+                const editNoteIcon = document.createElement('span');
+                editNoteIcon.className = 'no-print text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0';
+                editNoteIcon.innerHTML = `
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                `;
+
+                noteWrapper.appendChild(noteText);
+                noteWrapper.appendChild(editNoteIcon);
+                notesTd.appendChild(noteWrapper);
+
+                notesTd.addEventListener('click', () => {
+                  editingTarget = { type: 'note', milestoneId: milestone.id, taskId: task.id };
+                  render();
+                });
+              }
+
+              tRow.appendChild(notesTd);
+              tbody.appendChild(tRow);
+            });
+
+            // 3. Subtle "+ Add Task" Footer Row inside each expanded milestone (hidden while searching/filtering)
+            if (!isFiltering) {
+              const addRow = document.createElement('tr');
+              addRow.className = 'no-print bg-slate-50/50 hover:bg-slate-100/70 transition-colors';
+
+              for (let i = 0; i < state.trackingColumns.length; i++) {
+                const spacerTd = document.createElement('td');
+                spacerTd.className = 'border-r border-b border-slate-300 py-1.5';
+                addRow.appendChild(spacerTd);
+              }
+
+              const addTaskTd = document.createElement('td');
+              addTaskTd.className = 'border-r border-b border-slate-300 px-3 py-1.5 text-left';
+
+              const addTaskBtn = document.createElement('button');
+              addTaskBtn.type = 'button';
+              addTaskBtn.className = 'inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 py-0.5 px-1.5 -ml-1.5 rounded hover:bg-indigo-50 transition';
+              addTaskBtn.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Add Task</span>
+              `;
+              addTaskBtn.addEventListener('click', () => {
+                pushUndoSnapshot();
+                const nextNum = milestone.tasks.length + 1;
+                const emptyChecks = {};
+                state.trackingColumns.forEach(c => { emptyChecks[c.id] = false; });
+                const newTask = {
+                  id: generateId('t'),
+                  name: `Task ${nextNum}`,
+                  completed: false,
+                  notes: '',
+                  checks: emptyChecks
+                };
+                milestone.tasks.push(newTask);
+                editingTarget = { type: 'task', milestoneId: milestone.id, taskId: newTask.id };
+                saveState();
+                render();
+              });
+
+              addTaskTd.appendChild(addTaskBtn);
+              addRow.appendChild(addTaskTd);
+
+              const notesSpacerTd = document.createElement('td');
+              notesSpacerTd.className = 'border-b border-slate-300 py-1.5';
+              addRow.appendChild(notesSpacerTd);
+
+              tbody.appendChild(addRow);
+            }
+          }
+        });
+
+        // Empty filter/search state
+        if (renderedMilestoneCount === 0) {
+          const noMatchRow = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = totalCols;
+          td.className = 'py-10 px-4 text-center text-slate-500';
+          td.innerHTML = `
+            <p class="text-sm font-medium text-slate-700">No matching tasks found.</p>
+            <p class="text-xs mt-1">Try clearing your search or switching the status filter to "All".</p>
+          `;
+          noMatchRow.appendChild(td);
+          tbody.appendChild(noMatchRow);
+        }
+
+        updateSummaryStats();
+      }
+
+      // ==========================================
+      // Human-Readable Export & Backup Generators
+      // ==========================================
+
+      function generateMarkdownExport() {
+        const headers = [
+          'Done',
+          ...state.trackingColumns.map(c => c.label),
+          state.taskColLabel || 'Task',
+          state.notesColLabel || 'Progress Notes'
+        ];
+
+        const escapeMd = (text) => String(text ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+        const trackingCount = state.trackingColumns.length;
+        const taskColIdx = 1 + trackingCount;
+        const notesColIdx = 2 + trackingCount;
+
+        const rows = [];
+        state.milestones.forEach((milestone) => {
+          const mDone = isMilestoneCompleted(milestone);
+          const mTitleFormatted = mDone
+            ? `~~**${escapeMd(milestone.title)}**~~ (Completed)`
+            : `**${escapeMd(milestone.title)}**`;
+
+          const mCells = Array(headers.length).fill('');
+          mCells[taskColIdx] = mTitleFormatted;
+          rows.push({ type: 'milestone', cells: mCells });
+
+          if (milestone.tasks.length === 0) {
+            const emptyCells = Array(headers.length).fill('[ ]');
+            emptyCells[taskColIdx] = '_(No tasks)_';
+            emptyCells[notesColIdx] = '';
+            rows.push({ type: 'task', cells: emptyCells });
+          } else {
+            milestone.tasks.forEach((task) => {
+              const tCells = [
+                task.completed ? '[x]' : '[ ]',
+                ...state.trackingColumns.map(c => (task.checks && task.checks[c.id] ? '[x]' : '[ ]')),
+                task.completed ? `~~${escapeMd(task.name)}~~` : escapeMd(task.name),
+                escapeMd(task.notes || '')
+              ];
+              rows.push({ type: 'task', cells: tCells });
+            });
+          }
+        });
+
+        const escapedHeaders = headers.map(escapeMd);
+
+        const colWidths = escapedHeaders.map((h, i) => {
+          let maxW = Math.max(h.length, 3);
+          rows.forEach((r) => {
+            if (r.cells[i].length > maxW) {
+              maxW = r.cells[i].length;
+            }
+          });
+          return maxW;
+        });
+
+        const padCenter = (str, width) => {
+          const rem = width - str.length;
+          if (rem <= 0) return str;
+          const left = Math.floor(rem / 2);
+          const right = rem - left;
+          return ' '.repeat(left) + str + ' '.repeat(right);
+        };
+
+        const padRight = (str, width) => str.padEnd(width, ' ');
+
+        const formatLine = (cells) => {
+          const formatted = cells.map((cell, idx) =>
+            idx < taskColIdx ? padCenter(cell, colWidths[idx]) : padRight(cell, colWidths[idx])
+          );
+          return `| ${formatted.join(' | ')} |`;
+        };
+
+        const separatorLine = `| ${colWidths
+          .map((w, idx) => (idx < taskColIdx ? `:${'-'.repeat(Math.max(1, w - 2))}:` : '-'.repeat(w)))
+          .join(' | ')} |`;
+
+        const lines = [
+          '# Milestone Effort & Progress Grid',
+          '',
+          formatLine(escapedHeaders),
+          separatorLine,
+          ...rows.map((r) => formatLine(r.cells)),
+          ''
+        ];
+
+        return lines.join('\n');
+      }
+
+      function generateCSVExport() {
+        const escapeCsv = (val) => {
+          const str = String(val ?? '');
+          if (/[",\r\n]/.test(str)) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        };
+
+        const headers = [
+          'Milestone',
+          'Task Completed',
+          ...state.trackingColumns.map(c => c.label),
+          state.taskColLabel || 'Task',
+          state.notesColLabel || 'Progress Notes'
+        ];
+
+        const lines = [headers.map(escapeCsv).join(',')];
+
+        state.milestones.forEach((milestone) => {
+          if (milestone.tasks.length === 0) {
+            const emptyRow = [
+              milestone.title,
+              'No',
+              ...state.trackingColumns.map(() => 'No'),
+              '',
+              ''
+            ];
+            lines.push(emptyRow.map(escapeCsv).join(','));
+          } else {
+            milestone.tasks.forEach((task) => {
+              const row = [
+                milestone.title,
+                task.completed ? 'Yes' : 'No',
+                ...state.trackingColumns.map(c => (task.checks && task.checks[c.id] ? 'Yes' : 'No')),
+                task.name,
+                task.notes || ''
+              ];
+              lines.push(row.map(escapeCsv).join(','));
+            });
+          }
+        });
+
+        return lines.join('\r\n') + '\r\n';
+      }
+
+      function triggerFileDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function copyTextToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          console.warn('Clipboard copy failed:', err);
+        }
+        document.body.removeChild(textarea);
+        return copied;
+      }
+
+      // Export Menu Toggle & Outside Click Close
+      function closeExportMenu() {
+        exportDropdown.classList.add('hidden');
+        exportMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      exportMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = exportDropdown.classList.contains('hidden');
+        if (isHidden) {
+          exportDropdown.classList.remove('hidden');
+          exportMenuBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          closeExportMenu();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!exportMenuContainer.contains(e.target)) {
+          closeExportMenu();
+        }
+      });
+
+      copyMdBtn.addEventListener('click', () => {
+        const md = generateMarkdownExport();
+        const ok = copyTextToClipboard(md);
+        closeExportMenu();
+        showToast(ok ? 'Markdown table copied to clipboard' : 'Could not copy to clipboard');
+      });
+
+      downloadMdBtn.addEventListener('click', () => {
+        const md = generateMarkdownExport();
+        triggerFileDownload(md, 'milestone-effort-grid.md', 'text/markdown;charset=utf-8');
+        closeExportMenu();
+        showToast('Downloaded milestone-effort-grid.md');
+      });
+
+      downloadCsvBtn.addEventListener('click', () => {
+        const csv = generateCSVExport();
+        triggerFileDownload(csv, 'milestone-effort-grid.csv', 'text/csv;charset=utf-8');
+        closeExportMenu();
+        showToast('Downloaded milestone-effort-grid.csv');
+      });
+
+      downloadJsonBtn.addEventListener('click', () => {
+        const json = JSON.stringify(state, null, 2);
+        triggerFileDownload(json, 'milestone-effort-backup.json', 'application/json;charset=utf-8');
+        closeExportMenu();
+        showToast('Downloaded milestone-effort-backup.json');
+      });
+
+      importJsonBtn.addEventListener('click', () => {
+        closeExportMenu();
+        importJsonInput.value = '';
+        importJsonInput.click();
+      });
+
+      importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            const normalized = normalizeState(parsed);
+            if (!normalized) {
+              showToast('Invalid backup file format');
+              return;
+            }
+            pushUndoSnapshot();
+            state = normalized;
+            editingTarget = null;
+            saveState();
+            render();
+            showToast('Restored spreadsheet from JSON backup');
+          } catch (err) {
+            showToast('Could not parse JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      printSheetBtn.addEventListener('click', () => {
+        closeExportMenu();
+        setTimeout(() => window.print(), 80);
+      });
+
+      // Filter Pills & Search Listeners
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          filterStatus = pill.dataset.filter || 'all';
+          filterPills.forEach((btn) => {
+            const active = btn === pill;
+            btn.className = active
+              ? 'filter-pill px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition'
+              : 'filter-pill px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+          });
+          render();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim();
+        if (searchQuery) {
+          clearSearchBtn.classList.remove('hidden');
+        } else {
+          clearSearchBtn.classList.add('hidden');
+        }
+        render();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        render();
+        searchInput.focus();
+      });
+
+      // Keyboard Shortcut: Ctrl/Cmd + Z for Undo when not typing in an input
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        const isInputActive = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+        if (!isInputActive && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          performUndo();
+        }
+      });
+
+      // Toolbar Event Listeners
+      undoBtn.addEventListener('click', performUndo);
+
+      expandAllBtn.addEventListener('click', () => {
+        state.milestones.forEach(m => { m.collapsed = false; });
+        saveState();
+        render();
+      });
+
+      collapseAllBtn.addEventListener('click', () => {
+        state.milestones.forEach(m => { m.collapsed = true; });
+        saveState();
+        render();
+      });
+
+      addColumnBtn.addEventListener('click', () => {
+        addColumnBeforeTask();
+      });
+
+      addMilestoneBtn.addEventListener('click', () => {
+        pushUndoSnapshot();
+        const nextNum = state.milestones.length + 1;
+        const emptyChecks = {};
+        state.trackingColumns.forEach(c => { emptyChecks[c.id] = false; });
+        const newMilestone = {
+          id: generateId('m'),
+          title: `Milestone-${nextNum}`,
+          collapsed: false,
+          tasks: [
+            { id: generateId('t'), name: 'Task 1', completed: false, notes: '', checks: emptyChecks }
+          ]
+        };
+        state.milestones.push(newMilestone);
+        editingTarget = { type: 'milestone', milestoneId: newMilestone.id };
+        saveState();
+        render();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        resetConfirmBar.classList.remove('hidden');
+        resetConfirmBar.classList.add('flex');
+      });
+
+      cancelResetBtn.addEventListener('click', () => {
+        resetConfirmBar.classList.add('hidden');
+        resetConfirmBar.classList.remove('flex');
+      });
+
+      confirmResetBtn.addEventListener('click', () => {
+        pushUndoSnapshot();
+        state = structuredClone(DEFAULT_DATA);
+        editingTarget = null;
+        resetConfirmBar.classList.add('hidden');
+        resetConfirmBar.classList.remove('flex');
+        saveState();
+        render();
+        showToast('Restored default layout');
+      });
+
+      // Initial render
+      updateUndoButton();
+      render();
+    })();
+  </script>
+</body>
+</html>
